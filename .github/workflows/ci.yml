@@ -1,0 +1,91 @@
+name: TripSphere Continuous Integration & Deployment Pipeline
+
+on:
+  push:
+    branches: [ main, develop, 'feature/**' ]
+  pull_request:
+    branches: [ main, develop ]
+
+jobs:
+  python-test:
+    name: Python Pricing & Search Engine (FastAPI)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r python-service/requirements.txt
+
+      - name: Run Pytest Suite & Performance Benchmarks
+        run: |
+          cd python-service
+          python -m pytest -v --junitxml=test-reports/junit.xml
+
+  backend-test:
+    name: Core Reservation & Inventory API (Node.js)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install Dependencies
+        run: |
+          cd backend
+          npm ci
+
+      - name: Run Jest Test Suites (Security, Concurrency & Lifecycle)
+        run: |
+          cd backend
+          npm test
+
+  frontend-build:
+    name: Next.js Frontend Verification & Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install Dependencies
+        run: |
+          cd frontend
+          npm ci
+
+      - name: Production Build
+        run: |
+          cd frontend
+          npm run build
+
+  docker-build:
+    name: Docker Stack Multi-Container Image Builds
+    needs: [python-test, backend-test, frontend-build]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Validate Docker Compose Configuration
+        run: |
+          docker compose config

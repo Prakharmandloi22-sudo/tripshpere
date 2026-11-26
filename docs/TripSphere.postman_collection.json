@@ -1,0 +1,105 @@
+{
+  "info": {
+    "name": "TripSphere Enterprise API Collection",
+    "description": "Postman collection covering Auth, Property Search, Real-Time Holds, Reservations, Payments, Cancellations, and Admin Operations.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Auth - Login Traveler",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"traveler@tripsphere.local\",\n  \"password\": \"Password123!\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/auth/login",
+          "host": ["{{baseUrl}}"],
+          "path": ["auth", "login"]
+        }
+      }
+    },
+    {
+      "name": "Properties - Search Paris",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/properties?destination=Paris",
+          "host": ["{{baseUrl}}"],
+          "path": ["properties"],
+          "query": [
+            { "key": "destination", "value": "Paris" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Holds - Create Inventory Hold",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"roomTypeId\": \"room-paris-deluxe\",\n  \"checkIn\": \"2026-10-15\",\n  \"checkOut\": \"2026-10-18\",\n  \"unitsRequested\": 1,\n  \"ttlSeconds\": 600\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/reservations/holds",
+          "host": ["{{baseUrl}}"],
+          "path": ["reservations", "holds"]
+        }
+      }
+    },
+    {
+      "name": "Reservations - Confirm Booking",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"holdId\": \"{{holdId}}\",\n  \"paymentDetails\": {\n    \"cardToken\": \"tok_visa_success\"\n  }\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/reservations",
+          "host": ["{{baseUrl}}"],
+          "path": ["reservations"]
+        }
+      }
+    },
+    {
+      "name": "Reservations - Cancel with Refund",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"reason\": \"Travel schedule changed\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/reservations/{{bookingReference}}/cancel",
+          "host": ["{{baseUrl}}"],
+          "path": ["reservations", "{{bookingReference}}", "cancel"]
+        }
+      }
+    }
+  ],
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api/v1" },
+    { "key": "accessToken", "value": "" },
+    { "key": "holdId", "value": "" },
+    { "key": "bookingReference", "value": "TSP-2026-PAR782" }
+  ]
+}

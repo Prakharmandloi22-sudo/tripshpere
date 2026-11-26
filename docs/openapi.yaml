@@ -1,0 +1,148 @@
+openapi: 3.0.3
+info:
+  title: TripSphere Travel Search, Inventory & Reservation API
+  description: Complete REST API contract for properties, room availability, inventory holds, bookings, payments, and cancellations.
+  version: 1.0.0
+servers:
+  - url: http://localhost:5000/api/v1
+    description: Core Node.js / Express Business API
+  - url: http://localhost:8000/api/v1
+    description: Python FastAPI Pricing & Analytics Engine
+
+paths:
+  /auth/register:
+    post:
+      summary: Register new traveler or property manager
+      tags: [Auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password, fullName]
+              properties:
+                email: { type: string, example: traveler@example.com }
+                password: { type: string, example: SecurePassword123! }
+                fullName: { type: string, example: Alice Traveler }
+                role: { type: string, enum: [TRAVELER, PROPERTY_MANAGER], default: TRAVELER }
+      responses:
+        '201':
+          description: User created with JWT tokens
+
+  /auth/login:
+    post:
+      summary: Authenticate user & receive JWT tokens
+      tags: [Auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string }
+                password: { type: string }
+      responses:
+        '200':
+          description: Authentication successful
+
+  /properties:
+    get:
+      summary: Search published properties with filters
+      tags: [Properties]
+      parameters:
+        - name: destination
+          in: query
+          schema: { type: string }
+        - name: checkIn
+          in: query
+          schema: { type: string, format: date }
+        - name: checkOut
+          in: query
+          schema: { type: string, format: date }
+        - name: minRating
+          in: query
+          schema: { type: number }
+      responses:
+        '200':
+          description: List of matched properties with available rates
+
+  /reservations/holds:
+    post:
+      summary: Create atomic inventory hold with TTL expiration
+      tags: [Reservations, Inventory]
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [roomTypeId, checkIn, checkOut]
+              properties:
+                roomTypeId: { type: string }
+                checkIn: { type: string, format: date }
+                checkOut: { type: string, format: date }
+                unitsRequested: { type: integer, default: 1 }
+                ttlSeconds: { type: integer, default: 600 }
+      responses:
+        '201':
+          description: Inventory locked for checkout window
+        '409':
+          description: Inventory unavailable (concurrency protection)
+
+  /reservations:
+    post:
+      summary: Confirm reservation using active hold
+      tags: [Reservations]
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [roomTypeId, checkIn, checkOut]
+              properties:
+                holdId: { type: string }
+                roomTypeId: { type: string }
+                checkIn: { type: string, format: date }
+                checkOut: { type: string, format: date }
+                unitsReserved: { type: integer, default: 1 }
+                paymentDetails:
+                  type: object
+                  properties:
+                    cardToken: { type: string, example: tok_visa_success }
+      responses:
+        '201':
+          description: Reservation created and confirmed
+
+  /reservations/{bookingReference}/cancel:
+    post:
+      summary: Cancel reservation and calculate policy refund
+      tags: [Reservations]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: bookingReference
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason: { type: string }
+      responses:
+        '200':
+          description: Cancellation processed with refund calculation
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
